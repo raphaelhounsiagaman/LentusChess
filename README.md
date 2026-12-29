@@ -9,7 +9,9 @@ non-pawn material: knights/bishops count 1, rooks 2, queens 4, with the total
 clamped to the starting phase of 24. Pawns and kings do not affect phase.
 Black's table lookups mirror ranks, preserving files. Draws remain search decisions.
 Search orders promotions and captures before quiet moves, favoring valuable
-victims and cheaper attackers. Equal priorities retain move-generator order;
+victims and cheaper attackers. At each ply, the two most recent distinct quiet
+moves that caused a beta cutoff take priority over other quiet moves.
+Equal priorities retain move-generator order;
 the previous iteration's best move remains first at the root.
 
 ## Requirements

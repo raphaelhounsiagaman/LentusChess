@@ -23,6 +23,7 @@ public class Search
     private final MoveGenerator m_MoveGenerator = new MoveGenerator();
     private final Evaluator m_Evaluator = new Evaluator();
     private final TranspositionTable m_TranspositionTable;
+    private MoveOrdering m_MoveOrdering;
     private volatile boolean m_Stop;
     private long m_Nodes;
     private long m_Started;
@@ -63,6 +64,7 @@ public class Search
         m_Started = System.nanoTime();
         m_BudgetNanos = timeMillis * 1_000_000;
         m_Nodes = 0;
+        m_MoveOrdering = new MoveOrdering();
 
         List<Integer> moves = m_MoveGenerator.GenerateLegalMoves(position);
         if (moves.isEmpty())
@@ -142,7 +144,7 @@ public class Search
             return new Score(0, draw.IsHistoryDependent());
 
         long key = position.GetPositionKey();
-        MoveOrdering.Order(position, moves, m_TranspositionTable.ProbeMove(key));
+        m_MoveOrdering.Order(position, moves, m_TranspositionTable.ProbeMove(key), ply);
         int best = -INFINITY;
         int bestMove = Move.NONE;
         boolean historyDependent = false;
@@ -169,7 +171,10 @@ public class Search
             alpha = Math.max(alpha, score);
 
             if (alpha >= beta)
+            {
+                m_MoveOrdering.RecordCutoff(position, move, ply);
                 break;
+            }
         }
         m_TranspositionTable.StoreMove(key, depth, bestMove);
         return new Score(best, historyDependent);

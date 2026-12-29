@@ -8,12 +8,24 @@ import java.util.List;
 
 final class MoveOrdering
 {
+    private static final int MAX_HISTORY = 16_384;
+
+    private final int[][] m_History = new int[Piece.COUNT][64];
     private final int[] m_FirstKiller = new int[Search.MAX_DEPTH];
     private final int[] m_SecondKiller = new int[Search.MAX_DEPTH];
 
-    void RecordCutoff(Position position, int move, int ply)
+    void RecordCutoff(Position position, int move, int ply, int depth)
     {
-        if (Score(position, move) != 0 || move == m_FirstKiller[ply])
+        if (Score(position, move) != 0)
+            return;
+
+        int piece = position.GetPiece(Move.GetFrom(move));
+        int to = Move.GetTo(move);
+        int bonus = depth * depth;
+        // Reduce the bonus as the history score approaches its limit.
+        m_History[piece][to] += bonus - m_History[piece][to] * bonus / MAX_HISTORY;
+
+        if (move == m_FirstKiller[ply])
             return;
 
         m_SecondKiller[ply] = m_FirstKiller[ply];
@@ -27,24 +39,31 @@ final class MoveOrdering
 
     static void Order(Position position, List<Integer> moves, int preferredMove)
     {
-        Order(position, moves, preferredMove, Move.NONE, Move.NONE);
+        Order(position, moves, preferredMove, Move.NONE, Move.NONE, null);
     }
 
     void Order(Position position, List<Integer> moves, int preferredMove, int ply)
     {
-        Order(position, moves, preferredMove, m_FirstKiller[ply], m_SecondKiller[ply]);
+        Order(position, moves, preferredMove, m_FirstKiller[ply], m_SecondKiller[ply], m_History);
     }
 
     private static void Order(Position position, List<Integer> moves, int preferredMove,
-                              int firstKiller, int secondKiller)
+                              int firstKiller, int secondKiller, int[][] history)
     {
         int[] scores = new int[moves.size()];
         for (int i = 0; i < moves.size(); i++)
         {
             int move = moves.get(i);
             int score = move == preferredMove ? Integer.MAX_VALUE : Score(position, move);
-            if (score == 0)
-                score = move == firstKiller ? 2 : move == secondKiller ? 1 : 0;
+            if (score == 0 && history != null)
+            {
+                if (move == firstKiller)
+                    score = 2;
+                else if (move == secondKiller)
+                    score = 1;
+                else
+                    score = history[position.GetPiece(Move.GetFrom(move))][Move.GetTo(move)] - MAX_HISTORY;
+            }
             scores[i] = score;
         }
 

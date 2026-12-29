@@ -11,6 +11,8 @@ Black's table lookups mirror ranks, preserving files. Draws remain search decisi
 Search orders promotions and captures before quiet moves, favoring valuable
 victims and cheaper attackers. At each ply, the two most recent distinct quiet
 moves that caused a beta cutoff take priority over other quiet moves.
+The remaining quiet moves are ordered by piece and destination, giving more
+weight to cutoffs at greater remaining depths. History resets for each search.
 Equal priorities retain move-generator order;
 the previous iteration's best move remains first at the root.
 

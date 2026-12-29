@@ -57,6 +57,27 @@ class MoveOrderingTest
     }
 
     @Test
+    void keepsTwoDistinctQuietKillersAtTheSamePly()
+    {
+        Position position = new Position();
+        List<Integer> moves = new MoveGenerator().GenerateLegalMoves(position);
+        List<Integer> original = new ArrayList<>(moves);
+        MoveOrdering ordering = new MoveOrdering();
+        int first = moves.getLast();
+        int second = moves.get(moves.size() - 2);
+
+        ordering.RecordCutoff(position, moves.get(2), 3);
+        ordering.RecordCutoff(position, second, 3);
+        ordering.RecordCutoff(position, first, 3);
+        ordering.RecordCutoff(position, first, 3);
+        ordering.Order(position, moves, Move.NONE, 1);
+        assertEquals(original, moves);
+
+        ordering.Order(position, moves, original.get(1), 3);
+        assertEquals(List.of(original.get(1), first, second, original.getFirst()), moves.subList(0, 4));
+    }
+
+    @Test
     void ignoresAnIllegalHint()
     {
         Position position = new Position();

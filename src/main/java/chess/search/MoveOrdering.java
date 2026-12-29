@@ -8,8 +8,16 @@ import java.util.List;
 
 final class MoveOrdering
 {
-    private MoveOrdering()
+    private final int[] m_FirstKiller = new int[Search.MAX_DEPTH];
+    private final int[] m_SecondKiller = new int[Search.MAX_DEPTH];
+
+    void RecordCutoff(Position position, int move, int ply)
     {
+        if (Score(position, move) != 0 || move == m_FirstKiller[ply])
+            return;
+
+        m_SecondKiller[ply] = m_FirstKiller[ply];
+        m_FirstKiller[ply] = move;
     }
 
     static void Order(Position position, List<Integer> moves)
@@ -19,11 +27,25 @@ final class MoveOrdering
 
     static void Order(Position position, List<Integer> moves, int preferredMove)
     {
+        Order(position, moves, preferredMove, Move.NONE, Move.NONE);
+    }
+
+    void Order(Position position, List<Integer> moves, int preferredMove, int ply)
+    {
+        Order(position, moves, preferredMove, m_FirstKiller[ply], m_SecondKiller[ply]);
+    }
+
+    private static void Order(Position position, List<Integer> moves, int preferredMove,
+                              int firstKiller, int secondKiller)
+    {
         int[] scores = new int[moves.size()];
         for (int i = 0; i < moves.size(); i++)
         {
             int move = moves.get(i);
-            scores[i] = move == preferredMove ? Integer.MAX_VALUE : Score(position, move);
+            int score = move == preferredMove ? Integer.MAX_VALUE : Score(position, move);
+            if (score == 0)
+                score = move == firstKiller ? 2 : move == secondKiller ? 1 : 0;
+            scores[i] = score;
         }
 
         // Stable insertion sort preserves generator order for equally ranked moves.

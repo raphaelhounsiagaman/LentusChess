@@ -147,7 +147,9 @@ class SearchTest
             "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 7 19 | 2",
             "4k3/8/8/8/3pP3/8/8/K7 b - e3 0 1 | 2",
             "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1 | 2",
-            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3"
+            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3",
+            "5k2/8/8/4P3/3p4/8/5K2/8 w - - 4 5 | 4",
+            "3k4/8/3p4/4P3/8/8/P6p/4K3 w - - 1 2 | 4"
     })
     void principalVariationSearchMatchesAnExhaustiveSearch(String fen, int depth)
     {

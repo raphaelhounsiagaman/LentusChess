@@ -14,6 +14,7 @@ public class Search
 {
     public static final int MATE_SCORE = 30_000;
     public static final int MAX_DEPTH = 64;
+    private static final int ASPIRATION_WINDOW = 50;
     private static final int INFINITY = 32_000;
     private static final int MAX_QUIESCENCE_PLY = 64;
     // Quiescence checks for checkmate at its final ply before enforcing the cap.
@@ -79,7 +80,7 @@ public class Search
         MoveOrdering.Order(position, moves);
         for (int depth = 1; depth <= maxDepth && !ShouldStop(); depth++)
         {
-            Result iteration = SearchRoot(position, moves, depth);
+            Result iteration = SearchIteration(position, moves, depth, best.score());
             if (ShouldStop())
                 break;
             best = iteration;
@@ -100,11 +101,36 @@ public class Search
         return m_Stop;
     }
 
-    private Result SearchRoot(Position position, List<Integer> moves, int depth)
+    private Result SearchIteration(Position position, List<Integer> moves, int depth, int previousScore)
+    {
+        if (depth < 4)
+            return SearchRoot(position, moves, depth, -INFINITY, INFINITY);
+
+        int alpha = previousScore - ASPIRATION_WINDOW;
+        int beta = previousScore + ASPIRATION_WINDOW;
+        boolean historyDependent = false;
+        while (true)
+        {
+            Result result = SearchRoot(position, moves, depth, alpha, beta);
+            historyDependent |= result.historyDependent();
+            if (ShouldStop() || (alpha < result.score() && result.score() < beta))
+                return new Result(result.bestMove(), result.score(), depth, m_Nodes, historyDependent);
+
+            // Retry at the same depth, keeping the bound that held.
+            if (result.score() <= alpha)
+                alpha = -INFINITY;
+            else
+            {
+                Collections.swap(moves, 0, moves.indexOf(result.bestMove()));
+                beta = INFINITY;
+            }
+        }
+    }
+
+    private Result SearchRoot(Position position, List<Integer> moves, int depth, int alpha, int beta)
     {
         m_Nodes++;
         int bestMove = moves.getFirst();
-        int alpha = -INFINITY;
         boolean historyDependent = false;
         Position.UndoState undo = new Position.UndoState();
         for (int move : moves)
@@ -113,7 +139,7 @@ public class Search
                 break;
 
             position.MakeMove(move, undo);
-            Score child = SearchChild(position, depth - 1, alpha, INFINITY, 1, move == moves.getFirst());
+            Score child = SearchChild(position, depth - 1, alpha, beta, 1, move == moves.getFirst());
             position.UnmakeMove(undo);
             int score = -child.value();
             historyDependent |= child.historyDependent();
@@ -122,6 +148,8 @@ public class Search
             {
                 alpha = score;
                 bestMove = move;
+                if (alpha >= beta)
+                    break;
             }
         }
         return new Result(bestMove, alpha, depth, m_Nodes, historyDependent);

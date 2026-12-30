@@ -113,7 +113,7 @@ public class Search
                 break;
 
             position.MakeMove(move, undo);
-            Score child = Negamax(position, depth - 1, -INFINITY, -alpha, 1);
+            Score child = SearchChild(position, depth - 1, alpha, INFINITY, 1, move == moves.getFirst());
             position.UnmakeMove(undo);
             int score = -child.value();
             historyDependent |= child.historyDependent();
@@ -125,6 +125,21 @@ public class Search
             }
         }
         return new Result(bestMove, alpha, depth, m_Nodes, historyDependent);
+    }
+
+    private Score SearchChild(Position position, int depth, int alpha, int beta, int ply, boolean first)
+    {
+        if (first || depth == 0 || alpha + 1 == beta)
+            return Negamax(position, depth, -beta, -alpha, ply);
+
+        // A later move only needs a full search if it improves alpha without cutting off.
+        Score probe = Negamax(position, depth, -alpha - 1, -alpha, ply);
+        int score = -probe.value();
+        if (score <= alpha || score >= beta || ShouldStop())
+            return probe;
+
+        Score result = Negamax(position, depth, -beta, -alpha, ply);
+        return new Score(result.value(), probe.historyDependent() || result.historyDependent());
     }
 
     private Score Negamax(Position position, int depth, int alpha, int beta, int ply)
@@ -155,7 +170,7 @@ public class Search
                 return new Score(0, false);
 
             position.MakeMove(move, undo);
-            Score child = Negamax(position, depth - 1, -beta, -alpha, ply + 1);
+            Score child = SearchChild(position, depth - 1, alpha, beta, ply + 1, bestMove == Move.NONE);
             position.UnmakeMove(undo);
             if (ShouldStop())
                 return new Score(0, false);

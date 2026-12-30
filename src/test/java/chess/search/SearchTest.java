@@ -142,24 +142,25 @@ class SearchTest
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            Position.STARTING_FEN,
-            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 7 19",
-            "4k3/8/8/8/3pP3/8/8/K7 b - e3 0 1",
-            "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1"
+    @CsvSource(delimiter = '|', value = {
+            Position.STARTING_FEN + " | 2",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 7 19 | 2",
+            "4k3/8/8/8/3pP3/8/8/K7 b - e3 0 1 | 2",
+            "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1 | 2",
+            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3"
     })
-    void alphaBetaMatchesAnExhaustiveSearch(String fen)
+    void principalVariationSearchMatchesAnExhaustiveSearch(String fen, int depth)
     {
         Position position = PositionFrom(fen);
-        int expected = ExhaustiveScore(position, 2, 0);
-        Search.Result result = new Search().FindBestMove(position, 2);
+        int expected = ExhaustiveScore(position, depth, 0);
+        Search.Result result = new Search().FindBestMove(position, depth);
         assertEquals(expected, result.score());
         assertTrue(generator.GenerateLegalMoves(position).contains(result.bestMove()));
         AssertPosition(fen, position);
 
         Position.UndoState undo = new Position.UndoState();
         position.MakeMove(result.bestMove(), undo);
-        assertEquals(expected, -ExhaustiveScore(position, 1, 1));
+        assertEquals(expected, -ExhaustiveScore(position, depth - 1, 1));
         position.UnmakeMove(undo);
         AssertPosition(fen, position);
     }

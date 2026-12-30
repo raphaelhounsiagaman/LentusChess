@@ -1,7 +1,10 @@
 # LentusChess
 
 The current engine uses bitboard legal move generation, tapered positional evaluation, and
-iterative deepening with alpha-beta negamax. Scores are in centipawns from the
+iterative deepening with principal variation search. After the first move,
+negamax probes later moves with a null window before searching them at full
+width if they improve alpha without reaching beta. Moves leading directly to
+quiescence use the current window. Scores are in centipawns from the
 side to move's perspective; mate scores favor shorter wins and longer losses.
 Evaluation adds untuned, hand-written piece-square bonuses to material for both
 middlegame and endgame, including king placement. It blends them by remaining

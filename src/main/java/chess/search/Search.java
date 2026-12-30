@@ -172,7 +172,7 @@ public class Search
 
             if (alpha >= beta)
             {
-                m_MoveOrdering.RecordCutoff(position, move, ply);
+                m_MoveOrdering.RecordCutoff(position, move, ply, depth);
                 break;
             }
         }

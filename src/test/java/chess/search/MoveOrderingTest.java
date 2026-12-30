@@ -66,15 +66,31 @@ class MoveOrderingTest
         int first = moves.getLast();
         int second = moves.get(moves.size() - 2);
 
-        ordering.RecordCutoff(position, moves.get(2), 3);
-        ordering.RecordCutoff(position, second, 3);
-        ordering.RecordCutoff(position, first, 3);
-        ordering.RecordCutoff(position, first, 3);
-        ordering.Order(position, moves, Move.NONE, 1);
-        assertEquals(original, moves);
-
+        ordering.RecordCutoff(position, moves.get(2), 3, 1);
+        ordering.RecordCutoff(position, second, 3, 1);
+        ordering.RecordCutoff(position, first, 3, 1);
+        ordering.RecordCutoff(position, first, 3, 1);
         ordering.Order(position, moves, original.get(1), 3);
-        assertEquals(List.of(original.get(1), first, second, original.getFirst()), moves.subList(0, 4));
+        assertEquals(List.of(original.get(1), first, second, original.get(2)), moves.subList(0, 4));
+    }
+
+    @Test
+    void deeperQuietCutoffsTakePriorityAtOtherPlies()
+    {
+        Position position = new Position();
+        List<Integer> moves = new MoveGenerator().GenerateLegalMoves(position);
+        MoveOrdering ordering = new MoveOrdering();
+        int shallow = moves.getFirst();
+        int deep = moves.getLast();
+
+        ordering.RecordCutoff(position, shallow, 2, 1);
+        ordering.RecordCutoff(position, deep, 2, 3);
+        ordering.RecordCutoff(position, shallow, 2, 1);
+        ordering.Order(position, moves, Move.NONE, 4);
+        assertEquals(deep, moves.getFirst());
+
+        ordering.Order(position, moves, Move.NONE, 2);
+        assertEquals(shallow, moves.getFirst());
     }
 
     @Test

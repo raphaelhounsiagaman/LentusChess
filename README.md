@@ -128,14 +128,13 @@ legal move list. A finished node, including a cutoff, can supply a move hint.
 Mate-score conversion adds the storage node's root ply to winning mate scores
 and subtracts it from losing mate scores, making the table score relative to
 the stored position. The inverse uses the probing node's root ply. The mate
-band covers regular search and quiescence plies. Search currently uses the
-table for move ordering only.
+band covers regular search and quiescence plies.
 
-Score and bound reuse requires a probe-time guarantee of compatible halfmove
-clocks and repetition histories, or proof that the result is independent of
-both. A board-key match, a clear history-dependent flag at storage, and a draw
-check at the probing node are insufficient because descendants can reach a
-repetition or the fifty-move threshold in one context and play on in another.
+A score hit requires the same remaining depth, halfmove clock, and sequence of
+known repetition keys since the last pawn move or capture. Exact scores can
+be returned directly. Lower bounds must reach beta and upper bounds must be
+at or below alpha. Search converts mate scores back to the probing ply before
+checking the window and carries the stored draw flag forward on a cutoff.
 
 Pondering remains future work.
 

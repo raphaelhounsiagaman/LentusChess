@@ -159,6 +159,15 @@ public class Search
             return new Score(0, draw.IsHistoryDependent());
 
         long key = position.GetPositionKey();
+        TranspositionTable.Entry cached = m_TranspositionTable.ProbeScore(position, depth);
+        if (cached != null)
+        {
+            int score = FromTableScore(cached.score(), ply);
+            if (cached.bound().CutsOff(score, alpha, beta))
+                return new Score(score, cached.historyDependent());
+        }
+
+        int originalAlpha = alpha;
         m_MoveOrdering.Order(position, moves, m_TranspositionTable.ProbeMove(key), ply);
         int best = -INFINITY;
         int bestMove = Move.NONE;
@@ -191,7 +200,13 @@ public class Search
                 break;
             }
         }
-        m_TranspositionTable.StoreMove(key, depth, bestMove);
+        TranspositionTable.Bound bound = TranspositionTable.Bound.EXACT;
+        if (best <= originalAlpha)
+            bound = TranspositionTable.Bound.UPPER;
+        else if (best >= beta)
+            bound = TranspositionTable.Bound.LOWER;
+        m_TranspositionTable.Store(new TranspositionTable.Entry(key, depth, ToTableScore(best, ply),
+                bound, bestMove, position.CaptureDrawContext(), historyDependent));
         return new Score(best, historyDependent);
     }
 

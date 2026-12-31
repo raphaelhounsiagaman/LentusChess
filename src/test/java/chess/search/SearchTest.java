@@ -108,9 +108,9 @@ class SearchTest
         }
         // Enter the actual depth-zero path with a full window, independent of root choices.
         var negamax = Search.class.getDeclaredMethod("Negamax", Position.class,
-                int.class, int.class, int.class, int.class);
+                int.class, int.class, int.class, int.class, boolean.class);
         negamax.setAccessible(true);
-        Object score = negamax.invoke(new Search(), position, 0, -32000, 32000, 1);
+        Object score = negamax.invoke(new Search(), position, 0, -32000, 32000, 1, true);
         var value = score.getClass().getDeclaredMethod("value");
         value.setAccessible(true);
         assertEquals(expected, value.invoke(score));
@@ -174,7 +174,8 @@ class SearchTest
             "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 7 19 | 2",
             "4k3/8/8/8/3pP3/8/8/K7 b - e3 0 1 | 2",
             "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1 | 2",
-            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3"
+            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3",
+            "8/8/8/8/8/k7/p1K5/8 w - - 0 1 | 4"
     })
     void principalVariationSearchMatchesAnExhaustiveSearch(String fen, int depth)
     {

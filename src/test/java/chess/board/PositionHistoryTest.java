@@ -9,6 +9,25 @@ import static org.junit.jupiter.api.Assertions.*;
 class PositionHistoryTest
 {
     @Test
+    void nullMoveClearsEnPassantWithoutChangingThePlayedPosition()
+    {
+        Position position = new Position();
+        position.SetPosition("4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1");
+        position.MakeMove(Move.Encode(51, 35, Move.NORMAL), new Position.UndoState());
+        String fen = position.ToFen();
+        long[] history = position.GetPositionHistory();
+
+        Position next = position.AfterNullMove();
+        Position expected = new Position();
+        expected.SetPosition("4k3/8/8/3pP3/8/8/8/4K3 b - - 0 2");
+        assertEquals(expected.ToFen(), next.ToFen());
+        assertEquals(expected.GetPositionKey(), next.GetPositionKey());
+        assertArrayEquals(expected.GetPositionHistory(), next.GetPositionHistory());
+        assertEquals(fen, position.ToFen());
+        assertArrayEquals(history, position.GetPositionHistory());
+    }
+
+    @Test
     void fenLoadingResetsKnownHistoryWithoutInventingEarlierPositions()
     {
         Position position = new Position();

@@ -48,6 +48,19 @@ public class Position
         m_HistorySize = other.m_HistorySize;
     }
 
+    /** A search pass expires en passant and starts a separate repetition history. */
+    public Position AfterNullMove()
+    {
+        Position next = new Position(this);
+        next.m_PositionKey ^= Zobrist.StateKey(next);
+        next.m_SideToMove ^= 1;
+        next.m_EnPassantSquare = NO_SQUARE;
+        next.m_PositionKey ^= Zobrist.StateKey(next);
+        next.m_PositionHistory[0] = next.m_PositionKey;
+        next.m_HistorySize = 1;
+        return next;
+    }
+
     public void SetStartingPosition()
     {
         SetPosition(STARTING_FEN);

@@ -136,6 +136,12 @@ be returned directly. Lower bounds must reach beta and upper bounds must be
 at or below alpha. Search converts mate scores back to the probing ply before
 checking the window and carries the stored draw flag forward on a cutoff.
 
+At a null window with at least three plies remaining, search can give the
+opponent the move and search two plies less to test a beta cutoff. This
+requires a static score of at least beta, a non-pawn piece besides the king,
+and a side to move that is not in check. A pass clears en passant and starts
+a separate repetition history. Consecutive passes are disabled.
+
 Pondering remains future work.
 
 ## Perft position suite

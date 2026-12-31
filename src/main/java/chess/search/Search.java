@@ -14,6 +14,7 @@ public class Search
 {
     public static final int MATE_SCORE = 30_000;
     public static final int MAX_DEPTH = 64;
+    private static final int NULL_MOVE_REDUCTION = 2;
     private static final int INFINITY = 32_000;
     private static final int MAX_QUIESCENCE_PLY = 64;
     // Quiescence checks for checkmate at its final ply before enforcing the cap.
@@ -130,19 +131,28 @@ public class Search
     private Score SearchChild(Position position, int depth, int alpha, int beta, int ply, boolean first)
     {
         if (first || depth == 0 || alpha + 1 == beta)
-            return Negamax(position, depth, -beta, -alpha, ply);
+            return Negamax(position, depth, -beta, -alpha, ply, true);
 
         // A later move only needs a full search if it improves alpha without cutting off.
-        Score probe = Negamax(position, depth, -alpha - 1, -alpha, ply);
+        Score probe = Negamax(position, depth, -alpha - 1, -alpha, ply, true);
         int score = -probe.value();
         if (score <= alpha || score >= beta || ShouldStop())
             return probe;
 
-        Score result = Negamax(position, depth, -beta, -alpha, ply);
+        Score result = Negamax(position, depth, -beta, -alpha, ply, true);
         return new Score(result.value(), probe.historyDependent() || result.historyDependent());
     }
 
-    private Score Negamax(Position position, int depth, int alpha, int beta, int ply)
+    private boolean CanTryNullMove(Position position)
+    {
+        int side = position.GetSideToMove();
+        long pawns = position.GetBitBoard(side * 6 + Piece.WHITE_PAWN);
+        long king = position.GetBitBoard(side * 6 + Piece.WHITE_KING);
+        return (position.GetOccupancy(side) & ~(pawns | king)) != 0
+                && !m_MoveGenerator.IsInCheck(position, side);
+    }
+
+    private Score Negamax(Position position, int depth, int alpha, int beta, int ply, boolean allowNull)
     {
         if (depth == 0)
             return Quiescence(position, alpha, beta, ply, 0);
@@ -167,11 +177,25 @@ public class Search
                 return new Score(score, cached.historyDependent());
         }
 
+        boolean historyDependent = false;
+        if (allowNull && depth > NULL_MOVE_REDUCTION && alpha + 1 == beta
+                && Math.abs(beta) < MIN_MATE_SCORE && position.GetHalfmoveClock() + depth < 100
+                && CanTryNullMove(position) && m_Evaluator.Evaluate(position) >= beta)
+        {
+            Score probe = Negamax(position.AfterNullMove(), depth - 1 - NULL_MOVE_REDUCTION,
+                    -beta, 1 - beta, ply + 1, false);
+            if (ShouldStop())
+                return new Score(0, false);
+            historyDependent = probe.historyDependent();
+            // Passing cannot establish a forced mate or a draw by repetition.
+            if (!historyDependent && -probe.value() >= beta && Math.abs(probe.value()) < MIN_MATE_SCORE)
+                return new Score(beta, false);
+        }
+
         int originalAlpha = alpha;
         m_MoveOrdering.Order(position, moves, m_TranspositionTable.ProbeMove(key), ply);
         int best = -INFINITY;
         int bestMove = Move.NONE;
-        boolean historyDependent = false;
         Position.UndoState undo = new Position.UndoState();
         for (int move : moves)
         {

@@ -70,6 +70,10 @@ class MoveOrderingTest
         ordering.RecordCutoff(position, second, 3, 1);
         ordering.RecordCutoff(position, first, 3, 1);
         ordering.RecordCutoff(position, first, 3, 1);
+        assertTrue(ordering.IsKiller(first, 3));
+        assertTrue(ordering.IsKiller(second, 3));
+        assertFalse(ordering.IsKiller(original.get(2), 3));
+        assertFalse(ordering.IsKiller(first, 1));
         ordering.Order(position, moves, original.get(1), 3);
         assertEquals(List.of(original.get(1), first, second, original.get(2)), moves.subList(0, 4));
     }

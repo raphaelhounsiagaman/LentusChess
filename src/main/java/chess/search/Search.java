@@ -14,6 +14,7 @@ public class Search
 {
     public static final int MATE_SCORE = 30_000;
     public static final int MAX_DEPTH = 64;
+    private static final int FULL_DEPTH_MOVES = 3;
     private static final int NULL_MOVE_REDUCTION = 2;
     private static final int INFINITY = 32_000;
     private static final int MAX_QUIESCENCE_PLY = 64;
@@ -196,14 +197,29 @@ public class Search
         m_MoveOrdering.Order(position, moves, m_TranspositionTable.ProbeMove(key), ply);
         int best = -INFINITY;
         int bestMove = Move.NONE;
+        boolean canReduce = depth >= 4
+                && !m_MoveGenerator.IsInCheck(position, position.GetSideToMove());
         Position.UndoState undo = new Position.UndoState();
-        for (int move : moves)
+        for (int i = 0; i < moves.size(); i++)
         {
             if (ShouldStop())
                 return new Score(0, false);
 
+            int move = moves.get(i);
+            boolean reduce = canReduce && i >= FULL_DEPTH_MOVES && Move.GetType(move) == Move.NORMAL
+                    && position.GetPiece(Move.GetTo(move)) == Piece.NONE && !m_MoveOrdering.IsKiller(move, ply);
             position.MakeMove(move, undo);
-            Score child = SearchChild(position, depth - 1, alpha, beta, ply + 1, bestMove == Move.NONE);
+            Score child;
+            if (reduce && !m_MoveGenerator.IsInCheck(position, position.GetSideToMove()))
+            {
+                // A reduced search must not raise alpha or cause a cutoff on its own.
+                child = Negamax(position, depth - 2, -alpha - 1, -alpha, ply + 1, true);
+                historyDependent |= child.historyDependent();
+                if (-child.value() > alpha && !ShouldStop())
+                    child = SearchChild(position, depth - 1, alpha, beta, ply + 1, false);
+            }
+            else
+                child = SearchChild(position, depth - 1, alpha, beta, ply + 1, i == 0);
             position.UnmakeMove(undo);
             if (ShouldStop())
                 return new Score(0, false);

@@ -14,6 +14,11 @@ final class MoveOrdering
     private final int[] m_FirstKiller = new int[Search.MAX_DEPTH];
     private final int[] m_SecondKiller = new int[Search.MAX_DEPTH];
 
+    boolean IsKiller(int move, int ply)
+    {
+        return move == m_FirstKiller[ply] || move == m_SecondKiller[ply];
+    }
+
     void RecordCutoff(Position position, int move, int ply, int depth)
     {
         if (Score(position, move) != 0)

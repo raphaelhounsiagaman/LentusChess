@@ -142,6 +142,11 @@ requires a static score of at least beta, a non-pawn piece besides the king,
 and a side to move that is not in check. A pass clears en passant and starts
 a separate repetition history. Consecutive passes are disabled.
 
+With at least four plies remaining, interior nodes search the first three
+moves at full depth. Later quiet moves can be searched one ply shallower
+unless they give or evade check, castle, or match a killer move. Any reduced
+move that improves alpha is searched again at full depth.
+
 Pondering remains future work.
 
 ## Perft position suite

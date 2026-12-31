@@ -118,6 +118,16 @@ class SearchTest
     }
 
     @Test
+    void findsTheKnightCaptureOnD5AtDepthFive()
+    {
+        String fen = "3rr1k1/1b1qb3/1pn3p1/p2p1pBp/P2P2nP/1PNB1NP1/1QR2P2/3R2K1 w - - 12 29";
+        Position position = PositionFrom(fen);
+        Search.Result result = new Search().FindBestMove(position, 5);
+        assertEquals("c3d5", Move.ToUci(result.bestMove()));
+        AssertPosition(fen, position);
+    }
+
+    @Test
     void countsQuiescenceNodesWithoutCountingQuietLeavesTwice()
     {
         Position quiet = new Position();
@@ -175,6 +185,7 @@ class SearchTest
             "4k3/8/8/8/3pP3/8/8/K7 b - e3 0 1 | 2",
             "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1 | 2",
             "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 3",
+            "4k3/8/3p4/8/4P3/8/8/4K3 w - - 0 1 | 4",
             "8/8/8/8/8/k7/p1K5/8 w - - 0 1 | 4"
     })
     void principalVariationSearchMatchesAnExhaustiveSearch(String fen, int depth)

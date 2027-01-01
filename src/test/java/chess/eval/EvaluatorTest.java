@@ -14,8 +14,8 @@ class EvaluatorTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 | 0",
-            "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1 | 105",
-            "4k3/8/8/8/8/8/4P3/4K3 b - - 0 1 | -105",
+            "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1 | 91",
+            "4k3/8/8/8/8/8/4P3/4K3 b - - 0 1 | -91",
             "4k3/8/8/8/8/8/3n4/4K3 b - - 0 1 | 304",
             "4k3/8/8/8/8/8/3B4/4K3 w - - 0 1 | 324",
             "4k3/8/8/8/8/8/R2q4/4K3 w - - 0 1 | -405",
@@ -32,14 +32,14 @@ class EvaluatorTest
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            // Symmetric armies cancel. The extra a3 pawn is +105 MG and +110 EG.
-            "4k3/8/8/8/8/P7/8/4K3 w - - 0 1 | 110",
-            "r2qk3/8/8/8/8/P7/8/R2QK3 w - - 0 1 | 107",
-            "rnbqkbnr/8/8/8/8/P7/8/RNBQKBNR w - - 0 1 | 105",
+            // Symmetric armies cancel. The isolated a3 pawn is +93 MG and +96 EG.
+            "4k3/8/8/8/8/P7/8/4K3 w - - 0 1 | 96",
+            "r2qk3/8/8/8/8/P7/8/R2QK3 w - - 0 1 | 94",
+            "rnbqkbnr/8/8/8/8/P7/8/RNBQKBNR w - - 0 1 | 93",
             // Extra promoted queens must not extrapolate past the middlegame endpoint.
-            "rnbqkbnr/qq6/8/8/8/P7/QQ6/RNBQKBNR w - - 0 1 | 105",
-            // Pawns do not raise the phase; all the mirrored pawn bonuses cancel.
-            "4k3/pppppppp/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1 | 110"
+            "rnbqkbnr/qq6/8/8/8/P7/QQ6/RNBQKBNR w - - 0 1 | 93",
+            // The extra a3 pawn doubles the a-file without raising the phase.
+            "4k3/pppppppp/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1 | 94"
     })
     void blendsAtEndgameMidpointAndBoundedMiddlegame(String fen, int expected)
     {
@@ -75,6 +75,22 @@ class EvaluatorTest
         assertEquals(-expected, evaluator.Evaluate(position));
         position.SetPosition(mirrored + " b - - 0 1");
         assertEquals(expected, evaluator.Evaluate(position));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "4k3/8/8/8/8/8/P6P/4K3 w - - 0 1 | 172",
+            "4k3/8/8/8/8/8/PP6/4K3 w - - 0 1 | 200",
+            "4k3/8/8/8/P7/P7/P7/4K3 w - - 0 1 | 256",
+            "4k3/8/8/8/2p5/P7/1P6/4K3 w - - 0 1 | 79",
+            "4k3/1p6/p7/2P5/8/8/8/4K3 b - - 0 1 | 79",
+            "4k3/8/8/8/2p5/8/PP6/4K3 w - - 0 1 | 79"
+    })
+    void scoresPawnStructureFromTheSideToMove(String fen, int expected)
+    {
+        Position position = new Position();
+        position.SetPosition(fen);
+        assertEquals(expected, new Evaluator().Evaluate(position));
     }
 
     @Test

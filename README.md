@@ -10,6 +10,10 @@ Evaluation adds untuned, hand-written piece-square bonuses to material for both
 middlegame and endgame, including king placement. It blends them by remaining
 non-pawn material: knights/bishops count 1, rooks 2, queens 4, with the total
 clamped to the starting phase of 24. Pawns and kings do not affect phase.
+Pawn structure penalties in middlegame/endgame centipawns are 10/16 per
+extra pawn on a file, 12/14 per isolated pawn, and 8/10 per backward pawn.
+A backward pawn has neighbors only farther up the board and its next square
+is free of pawns but controlled by an enemy pawn.
 Black's table lookups mirror ranks, preserving files. Draws remain search decisions.
 Search orders promotions and captures before quiet moves, favoring valuable
 victims and cheaper attackers. At each ply, the two most recent distinct quiet
